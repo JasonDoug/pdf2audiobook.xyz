@@ -45,8 +45,8 @@ function App() {
         }
         addLog(`Synthesizing text with ${provider}...`, 'info')
 
-        // Assume backend is on localhost:9093
-        const response = await fetch('http://localhost:9093', {
+        // Assume backend is on localhost:9202
+        const response = await fetch('http://localhost:9202', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text, provider, settings })
@@ -72,7 +72,7 @@ function App() {
         formData.append('file', file)
         formData.append('tts_settings', JSON.stringify({ provider, settings }))
 
-        const response = await fetch('http://localhost:9090', {
+        const response = await fetch('http://localhost:9200', {
           method: 'POST',
           body: formData
         })

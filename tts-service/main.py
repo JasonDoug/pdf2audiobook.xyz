@@ -75,7 +75,13 @@ def synthesize_google(text: str, settings: dict) -> bytes:
     """
     client = texttospeech.TextToSpeechClient()
     
-    input_text = texttospeech.SynthesisInput(text=text)
+    # Text limit for Google TTS is 5000 bytes. We use 4500 to be safe.
+    MAX_CHARS = 4500
+    
+    # Simple chunking by length - could be improved by splitting at sentences
+    chunks = [text[i:i+MAX_CHARS] for i in range(0, len(text), MAX_CHARS)]
+    
+    audio_full = b""
     
     # Default to Journey voice if not specified
     language_code = settings.get('language_code', 'en-US')
@@ -89,16 +95,23 @@ def synthesize_google(text: str, settings: dict) -> bytes:
     audio_config = texttospeech.AudioConfig(
         audio_encoding=texttospeech.AudioEncoding.MP3
     )
+
+    for chunk in chunks:
+        # print(f"Synthesizing chunk of length {len(chunk)}...")
+        input_text = texttospeech.SynthesisInput(text=chunk)
+        
+        response = client.synthesize_speech(
+            request={"input": input_text, "voice": voice, "audio_config": audio_config}
+        )
+        audio_full += response.audio_content
     
-    response = client.synthesize_speech(
-        request={"input": input_text, "voice": voice, "audio_config": audio_config}
-    )
-    
-    return response.audio_content
+    return audio_full
 
 def synthesize_elevenlabs(text: str, settings: dict) -> bytes:
     """
     Synthesize using ElevenLabs API.
+    Note: ElevenLabs handles longer text better (up to 5000 chars on free tier, more on paid), 
+    but for very large docs we should implement similar chunking here if needed.
     """
     api_key = settings.get('api_key') or os.environ.get('ELEVENLABS_API_KEY')
     if not api_key:
